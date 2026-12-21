@@ -1,0 +1,54 @@
+package com.gym.crm.util;
+
+import org.springframework.stereotype.Component;
+
+import java.security.SecureRandom;
+import java.util.Objects;
+import java.util.function.Predicate;
+
+@Component
+public class CredentialsGenerator {
+
+    public static final int PASSWORD_LENGTH = 10;
+
+    private final SecureRandom secureRandom;
+
+    public CredentialsGenerator() {
+        this(new SecureRandom());
+    }
+
+    public CredentialsGenerator(SecureRandom secureRandom) {
+        this.secureRandom = Objects.requireNonNull(secureRandom, "secureRandom must not be null");
+    }
+
+    public String generateUsername(String firstName, String lastName, Predicate<String> usernameExists) {
+        if (firstName == null || firstName.isBlank()) {
+            throw new IllegalArgumentException("First name must not be blank");
+        }
+        if (lastName == null || lastName.isBlank()) {
+            throw new IllegalArgumentException("Last name must not be blank");
+        }
+        Objects.requireNonNull(usernameExists, "usernameExists predicate must not be null");
+
+        String baseUsername = firstName.trim() + "." + lastName.trim();
+        if (!usernameExists.test(baseUsername)) {
+            return baseUsername;
+        }
+
+        int suffix = 1;
+        while (usernameExists.test(baseUsername + suffix)) {
+            suffix++;
+        }
+        return baseUsername + suffix;
+    }
+
+    public String generatePassword() {
+        StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
+        for (int i = 0; i < PASSWORD_LENGTH; i++) {
+            char c = (char) (33 + secureRandom.nextInt(94)); // ASCII '!' (33) to '~' (126)
+            // need to keep in mind to use escape in case of special chars in tests, etc.
+            password.append(c);
+        }
+        return password.toString();
+    }
+}
