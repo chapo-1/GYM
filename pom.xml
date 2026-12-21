@@ -114,6 +114,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven.surefire.plugin.version}</version>
+                <configuration>
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
+                </configuration>
             </plugin>
 
             <plugin>
@@ -134,7 +137,6 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
-                    <!-- Enable in Step 7 once all layers are implemented:
                     <execution>
                         <id>check</id>
                         <phase>verify</phase>
@@ -156,7 +158,6 @@
                             </rules>
                         </configuration>
                     </execution>
-                    -->
                 </executions>
             </plugin>
         </plugins>
