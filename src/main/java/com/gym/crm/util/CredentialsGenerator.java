@@ -1,11 +1,13 @@
 package com.gym.crm.util;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.util.Objects;
 import java.util.function.Predicate;
 
+@Slf4j
 @Component
 public class CredentialsGenerator {
 
@@ -32,6 +34,7 @@ public class CredentialsGenerator {
 
         String baseUsername = firstName.trim() + "." + lastName.trim();
         if (!usernameExists.test(baseUsername)) {
+            log.debug("Generated username '{}' without collision suffix", baseUsername);
             return baseUsername;
         }
 
@@ -39,7 +42,9 @@ public class CredentialsGenerator {
         while (usernameExists.test(baseUsername + suffix)) {
             suffix++;
         }
-        return baseUsername + suffix;
+        String uniqueUsername = baseUsername + suffix;
+        log.debug("Username '{}' already existed; generated '{}' with serial suffix", baseUsername, uniqueUsername);
+        return uniqueUsername;
     }
 
     public String generatePassword() {
@@ -49,6 +54,7 @@ public class CredentialsGenerator {
             // need to keep in mind to use escape in case of special chars in tests, etc.
             password.append(c);
         }
+        log.debug("Generated random {}-character password", PASSWORD_LENGTH);
         return password.toString();
     }
 }

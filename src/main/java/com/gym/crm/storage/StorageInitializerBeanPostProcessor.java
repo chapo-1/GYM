@@ -38,10 +38,12 @@ public class StorageInitializerBeanPostProcessor implements BeanPostProcessor, R
     public Object postProcessAfterInitialization(@NonNull Object bean, @NonNull String beanName) throws BeansException {
         if (bean instanceof InMemoryStorage storage) {
             if (initFilePath == null || initFilePath.isBlank()) {
+                log.error("Missing or blank required property 'storage.init.file.path'");
                 throw new StorageInitializationException(
                         "Property 'storage.init.file.path' must not be blank");
             }
             if (resourceLoader == null) {
+                log.error("ResourceLoader was not injected into StorageInitializerBeanPostProcessor");
                 throw new StorageInitializationException("ResourceLoader is not configured");
             }
 

@@ -37,6 +37,7 @@ public class StorageDataReader {
     public InitialStorageData read(Resource resource) {
         if (resource == null || !resource.exists()) {
             String description = resource == null ? "null" : resource.getDescription();
+            log.error("Initialization resource does not exist: {}", description);
             throw new StorageInitializationException("Initialization resource does not exist: " + description);
         }
 
@@ -50,7 +51,11 @@ public class StorageDataReader {
             log.debug("Parsed and validated seed data: {} trainees, {} trainers, {} trainings",
                     data.trainees().size(), data.trainers().size(), data.trainings().size());
             return data;
+        } catch (StorageInitializationException e) {
+            log.error("Invalid initialization data in {}: {}", resource.getDescription(), e.getMessage());
+            throw e;
         } catch (IOException e) {
+            log.error("Failed to read or parse initialization file {}", resource.getDescription(), e);
             throw new StorageInitializationException(
                     "Failed to parse initialization file: " + resource.getDescription(), e);
         }
