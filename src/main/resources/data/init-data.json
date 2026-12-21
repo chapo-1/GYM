@@ -1,0 +1,88 @@
+{
+  "trainees": [
+    {
+      "id": 1,
+      "dateOfBirth": "1995-04-12",
+      "address": "12 Oak Street",
+      "user": {
+        "id": 1,
+        "firstName": "John",
+        "lastName": "Smith",
+        "username": "John.Smith",
+        "password": "SeedPass01",
+        "active": true
+      }
+    },
+    {
+      "id": 2,
+      "dateOfBirth": "1998-09-23",
+      "address": "45 Pine Avenue",
+      "user": {
+        "id": 2,
+        "firstName": "Emma",
+        "lastName": "Brown",
+        "username": "Emma.Brown",
+        "password": "SeedPass02",
+        "active": true
+      }
+    }
+  ],
+  "trainers": [
+    {
+      "id": 1,
+      "specialization": {
+        "id": 1,
+        "trainingTypeName": "fitness"
+      },
+      "user": {
+        "id": 3,
+        "firstName": "Alex",
+        "lastName": "Taylor",
+        "username": "Alex.Taylor",
+        "password": "SeedPass03",
+        "active": true
+      }
+    },
+    {
+      "id": 2,
+      "specialization": {
+        "id": 2,
+        "trainingTypeName": "yoga"
+      },
+      "user": {
+        "id": 4,
+        "firstName": "Maya",
+        "lastName": "Lin",
+        "username": "Maya.Lin",
+        "password": "SeedPass04",
+        "active": true
+      }
+    }
+  ],
+  "trainings": [
+    {
+      "id": 1,
+      "traineeId": 1,
+      "trainerId": 1,
+      "trainingName": "Morning HIIT",
+      "trainingType": {
+        "id": 1,
+        "trainingTypeName": "fitness"
+      },
+      "trainingDate": "2026-01-15",
+      "trainingDuration": 60
+    },
+    {
+      "id": 2,
+      "traineeId": 2,
+      "trainerId": 2,
+      "trainingName": "Evening Vinyasa",
+      "trainingType": {
+        "id": 2,
+        "trainingTypeName": "yoga"
+      },
+      "trainingDate": "2026-01-16",
+      "trainingDuration": 45
+    }
+  ]
+}
