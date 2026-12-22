@@ -57,10 +57,7 @@ public class InMemoryTraineeDao implements TraineeDao {
         if (username == null || username.isBlank()) {
             return Optional.empty();
         }
-        Optional<Trainee> result = storage.findAllTrainees().stream()
-                .filter(trainee -> trainee.getUser() != null
-                        && username.equalsIgnoreCase(trainee.getUser().getUsername()))
-                .findFirst();
+        Optional<Trainee> result = storage.findTraineeByUsername(username);
         log.debug("Lookup trainee username={}, found={}", username, result.isPresent());
         return result;
     }

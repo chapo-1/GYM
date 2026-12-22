@@ -50,10 +50,7 @@ public class InMemoryTrainerDao implements TrainerDao {
         if (username == null || username.isBlank()) {
             return Optional.empty();
         }
-        Optional<Trainer> result = storage.findAllTrainers().stream()
-                .filter(trainer -> trainer.getUser() != null
-                        && username.equalsIgnoreCase(trainer.getUser().getUsername()))
-                .findFirst();
+        Optional<Trainer> result = storage.findTrainerByUsername(username);
         log.debug("Lookup trainer username={}, found={}", username, result.isPresent());
         return result;
     }

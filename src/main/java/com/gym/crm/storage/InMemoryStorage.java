@@ -131,6 +131,17 @@ public class InMemoryStorage {
                 .toList();
     }
 
+    public Optional<Trainee> findTraineeByUsername(String username) {
+        if (username == null || username.isBlank()) {
+            return Optional.empty();
+        }
+        return traineeStorage.values().stream()
+                .filter(trainee -> trainee.getUser() != null
+                        && username.equalsIgnoreCase(trainee.getUser().getUsername()))
+                .findFirst()
+                .map(Trainee::new);
+    }
+
     // --- Trainer namespace ---
 
     public Trainer saveTrainer(Trainer trainer) {
@@ -172,6 +183,17 @@ public class InMemoryStorage {
         return trainerStorage.values().stream()
                 .map(Trainer::new)
                 .toList();
+    }
+
+    public Optional<Trainer> findTrainerByUsername(String username) {
+        if (username == null || username.isBlank()) {
+            return Optional.empty();
+        }
+        return trainerStorage.values().stream()
+                .filter(trainer -> trainer.getUser() != null
+                        && username.equalsIgnoreCase(trainer.getUser().getUsername()))
+                .findFirst()
+                .map(Trainer::new);
     }
 
     // --- Training namespace ---

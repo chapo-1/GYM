@@ -142,4 +142,29 @@ class InMemoryStorageTest {
         assertTrue(storage.findTrainingById(999L).isEmpty());
         assertEquals(1, storage.findAllTrainings().size());
     }
+
+    @Test
+    void findByUsernameMatchesCaseInsensitivelyAndReturnsDefensiveCopies() {
+        storage.saveTrainee(new Trainee(null, null, "NoUser", null));
+        storage.saveTrainee(new Trainee(null, null, "Addr",
+                new User(null, "John", "Smith", "John.Smith", "Pass123456", true)));
+        storage.saveTrainer(new Trainer(null, new TrainingType(1L, "yoga"), null));
+        storage.saveTrainer(new Trainer(null, new TrainingType(1L, "yoga"),
+                new User(null, "Alex", "Taylor", "Alex.Taylor", "Pass654321", true)));
+
+        Trainee foundTrainee = storage.findTraineeByUsername("john.smith").orElseThrow();
+        foundTrainee.getUser().setFirstName("Tampered");
+        assertEquals("John", storage.findTraineeByUsername("JOHN.SMITH").orElseThrow().getUser().getFirstName());
+
+        Trainer foundTrainer = storage.findTrainerByUsername("alex.taylor").orElseThrow();
+        foundTrainer.getUser().setFirstName("Tampered");
+        assertEquals("Alex", storage.findTrainerByUsername("ALEX.TAYLOR").orElseThrow().getUser().getFirstName());
+
+        assertTrue(storage.findTraineeByUsername(null).isEmpty());
+        assertTrue(storage.findTraineeByUsername("   ").isEmpty());
+        assertTrue(storage.findTraineeByUsername("Unknown.User").isEmpty());
+        assertTrue(storage.findTrainerByUsername(null).isEmpty());
+        assertTrue(storage.findTrainerByUsername("   ").isEmpty());
+        assertTrue(storage.findTrainerByUsername("Unknown.User").isEmpty());
+    }
 }

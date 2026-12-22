@@ -76,20 +76,22 @@ public class TrainerServiceImpl implements TrainerService {
                 ? validatedSpecializationCopy(trainer.getSpecialization())
                 : new TrainingType(existing.getSpecialization());
 
-        User existingUser = existing.getUser();
-        User incomingUser = trainer.getUser();
-
-        User updatedUser = new User(existingUser);
-        updatedUser.setFirstName(incomingUser.getFirstName().trim());
-        updatedUser.setLastName(incomingUser.getLastName().trim());
-        updatedUser.setActive(incomingUser.isActive());
-
-        Trainer toUpdate = new Trainer(existing.getId(), specialization, updatedUser);
+        Trainer toUpdate = buildUpdatedTrainer(existing, trainer, specialization);
 
         Trainer updated = trainerDao.update(toUpdate)
                 .orElseThrow(() -> new EntityNotFoundException("Trainer not found with id=" + trainer.getId()));
         log.info("Updated trainer profile id={}, username={}", updated.getId(), updated.getUser().getUsername());
         return updated;
+    }
+
+    private Trainer buildUpdatedTrainer(Trainer existing, Trainer incoming, TrainingType specialization) {
+        User incomingUser = incoming.getUser();
+        User updatedUser = new User(existing.getUser());
+        updatedUser.setFirstName(incomingUser.getFirstName().trim());
+        updatedUser.setLastName(incomingUser.getLastName().trim());
+        updatedUser.setActive(incomingUser.isActive());
+
+        return new Trainer(existing.getId(), specialization, updatedUser);
     }
 
     @Override

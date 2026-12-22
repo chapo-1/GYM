@@ -55,19 +55,20 @@ class InMemoryTrainerDaoTest {
     }
 
     @Test
-    void findAndExistsByUsernameMatchCaseInsensitivelyAndHandleBlanks() {
-        Trainer withoutUser = new Trainer(1L, new TrainingType(1L, "yoga"), null);
+    void findAndExistsByUsernameDelegateToStorageAndHandleBlanks() {
         Trainer alex = new Trainer(2L, new TrainingType(1L, "yoga"),
                 new User(2L, "Alex", "Taylor", "Alex.Taylor", "Pass123456", true));
 
-        when(storage.findAllTrainers()).thenReturn(List.of(withoutUser, alex));
+        when(storage.findTrainerByUsername("alex.taylor")).thenReturn(Optional.of(alex));
+        when(storage.findTrainerByUsername("Nobody.Here")).thenReturn(Optional.empty());
 
         assertEquals(Optional.of(alex), dao.findByUsername("alex.taylor"));
-        assertTrue(dao.existsByUsername("ALEX.TAYLOR"));
+        assertTrue(dao.existsByUsername("alex.taylor"));
         assertFalse(dao.existsByUsername("Nobody.Here"));
 
         assertTrue(dao.findByUsername(null).isEmpty());
         assertTrue(dao.findByUsername("  ").isEmpty());
         assertFalse(dao.existsByUsername(null));
+        verify(storage, never()).findAllTrainers();
     }
 }

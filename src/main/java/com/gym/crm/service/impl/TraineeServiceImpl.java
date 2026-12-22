@@ -70,7 +70,7 @@ public class TraineeServiceImpl implements TraineeService {
                     return new EntityNotFoundException("Trainee not found with id=" + trainee.getId());
                 });
 
-        Trainee toUpdate = getToUpdate(trainee, existing);
+        Trainee toUpdate = buildUpdatedTrainee(existing, trainee);
 
         Trainee updated = traineeDao.update(toUpdate)
                 .orElseThrow(() -> new EntityNotFoundException("Trainee not found with id=" + trainee.getId()));
@@ -78,19 +78,17 @@ public class TraineeServiceImpl implements TraineeService {
         return updated;
     }
 
-    private Trainee getToUpdate(Trainee trainee, Trainee existing) {
-        User existingUser = existing.getUser();
-        User incomingUser = trainee.getUser();
-
-        User updatedUser = new User(existingUser);
+    private Trainee buildUpdatedTrainee(Trainee existing, Trainee incoming) {
+        User incomingUser = incoming.getUser();
+        User updatedUser = new User(existing.getUser());
         updatedUser.setFirstName(incomingUser.getFirstName().trim());
         updatedUser.setLastName(incomingUser.getLastName().trim());
         updatedUser.setActive(incomingUser.isActive());
 
         return new Trainee(
                 existing.getId(),
-                trainee.getDateOfBirth(),
-                trainee.getAddress(),
+                incoming.getDateOfBirth(),
+                incoming.getAddress(),
                 updatedUser
         );
     }

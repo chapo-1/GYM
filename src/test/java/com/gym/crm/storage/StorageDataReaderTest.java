@@ -143,6 +143,15 @@ class StorageDataReaderTest {
                         {"trainers": [{"id": 1, "user": {"firstName": "A", "lastName": "B", "username": "A.B", "password": "Password01", "active": true}}]}
                         """,
                         "Missing or blank trainingType"),
+                Arguments.of("case-insensitive duplicate username across trainee and trainer",
+                        """
+                        {
+                          "trainees": [{"id": 1, "user": {"firstName": "John", "lastName": "Smith", "username": "John.Smith", "password": "Password01", "active": true}}],
+                          "trainers": [{"id": 1, "specialization": {"trainingTypeName": "yoga"},
+                                        "user": {"firstName": "john", "lastName": "smith", "username": "john.smith", "password": "Password02", "active": true}}]
+                        }
+                        """,
+                        "Duplicate username"),
                 Arguments.of("training missing id",
                         "{" + VALID_USERS + """
                         "trainings": [{"traineeId": 1, "trainerId": 1, "trainingName": "T", "trainingType": {"trainingTypeName": "yoga"}, "trainingDate": "2026-01-01", "trainingDuration": 30}]

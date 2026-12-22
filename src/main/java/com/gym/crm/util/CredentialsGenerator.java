@@ -12,6 +12,8 @@ import java.util.function.Predicate;
 public class CredentialsGenerator {
 
     public static final int PASSWORD_LENGTH = 10;
+    private static final int PRINTABLE_ASCII_START = 33; // '!'
+    private static final int PRINTABLE_ASCII_RANGE = 94; // ASCII '!' (33) to '~' (126)
 
     private final SecureRandom secureRandom;
 
@@ -50,8 +52,7 @@ public class CredentialsGenerator {
     public String generatePassword() {
         StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
         for (int i = 0; i < PASSWORD_LENGTH; i++) {
-            char c = (char) (33 + secureRandom.nextInt(94)); // ASCII '!' (33) to '~' (126)
-            // need to keep in mind to use escape in case of special chars in tests, etc.
+            char c = (char) (PRINTABLE_ASCII_START + secureRandom.nextInt(PRINTABLE_ASCII_RANGE));
             password.append(c);
         }
         log.debug("Generated random {}-character password", PASSWORD_LENGTH);

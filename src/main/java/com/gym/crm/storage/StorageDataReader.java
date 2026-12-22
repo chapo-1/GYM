@@ -13,6 +13,7 @@ import org.springframework.core.io.Resource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 @Slf4j
@@ -125,8 +126,10 @@ public class StorageDataReader {
                 || isBlank(user.getUsername()) || isBlank(user.getPassword())) {
             throw new StorageInitializationException("Malformed user fields for " + context);
         }
-        if (!usernames.add(user.getUsername())) {
-            throw new StorageInitializationException("Duplicate username in seed data: " + user.getUsername());
+        String normalizedUsername = user.getUsername().toLowerCase(Locale.ROOT);
+        if (!usernames.add(normalizedUsername)) {
+            throw new StorageInitializationException(
+                    "Duplicate username in seed data: " + user.getUsername());
         }
     }
 
