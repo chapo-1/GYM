@@ -2,13 +2,35 @@ package com.gym.crm.service;
 
 import com.gym.crm.model.Training;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 public interface TrainingService {
-    Training create(Training training);
+    Training addTraining(
+            String authenticatedUsername,
+            String authenticatedPassword,
+            String traineeUsername,
+            String trainerUsername,
+            String trainingName,
+            String trainingTypeName,
+            LocalDate trainingDate,
+            Integer trainingDuration
+    );
 
-    Optional<Training> findById(Long id);
+    List<Training> getTraineeTrainings(
+            String traineeUsername,
+            String password,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String trainerName,
+            String trainingTypeName
+    );
 
-    List<Training> findAll();
+    List<Training> getTrainerTrainings(
+            String trainerUsername,
+            String password,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String traineeName
+    );
 }

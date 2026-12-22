@@ -2,17 +2,18 @@ package com.gym.crm.service;
 
 import com.gym.crm.model.Trainer;
 
-import java.util.List;
-import java.util.Optional;
-
 public interface TrainerService {
     Trainer create(Trainer trainer);
 
-    Trainer update(Trainer trainer);
+    boolean authenticate(String username, String password);
 
-    Optional<Trainer> findById(Long id);
+    Trainer findByUsername(String username, String password);
 
-    Optional<Trainer> findByUsername(String username);
+    void changePassword(String username, String oldPassword, String newPassword);
 
-    List<Trainer> findAll();
+    Trainer update(String username, String password, Trainer updatedTrainer);
+
+    Trainer activate(String username, String password);
+
+    Trainer deactivate(String username, String password);
 }

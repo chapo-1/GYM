@@ -10,9 +10,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Slf4j
 @Component
@@ -38,29 +39,51 @@ public class GymFacade {
         return traineeService.create(trainee);
     }
 
-    public Trainee updateTrainee(Trainee trainee) {
-        log.debug("Facade: updateTrainee");
-        return traineeService.update(trainee);
+    public boolean authenticateTrainee(String username, String password) {
+        log.debug("Facade: authenticateTrainee username='{}'", username);
+        return traineeService.authenticate(username, password);
     }
 
-    public void deleteTrainee(Long id) {
-        log.debug("Facade: deleteTrainee id={}", id);
-        traineeService.deleteById(id);
+    public Trainee getTraineeByUsername(String username, String password) {
+        log.debug("Facade: getTraineeByUsername username='{}'", username);
+        return traineeService.findByUsername(username, password);
     }
 
-    public Optional<Trainee> getTraineeById(Long id) {
-        log.debug("Facade: getTraineeById id={}", id);
-        return traineeService.findById(id);
+    public void changeTraineePassword(String username, String oldPassword, String newPassword) {
+        log.debug("Facade: changeTraineePassword username='{}'", username);
+        traineeService.changePassword(username, oldPassword, newPassword);
     }
 
-    public Optional<Trainee> getTraineeByUsername(String username) {
-        log.debug("Facade: getTraineeByUsername username={}", username);
-        return traineeService.findByUsername(username);
+    public Trainee updateTrainee(String username, String password, Trainee updatedTrainee) {
+        log.debug("Facade: updateTrainee username='{}'", username);
+        return traineeService.update(username, password, updatedTrainee);
     }
 
-    public List<Trainee> getAllTrainees() {
-        log.debug("Facade: getAllTrainees");
-        return traineeService.findAll();
+    public Trainee activateTrainee(String username, String password) {
+        log.debug("Facade: activateTrainee username='{}'", username);
+        return traineeService.activate(username, password);
+    }
+
+    public Trainee deactivateTrainee(String username, String password) {
+        log.debug("Facade: deactivateTrainee username='{}'", username);
+        return traineeService.deactivate(username, password);
+    }
+
+    public void deleteTraineeByUsername(String username, String password) {
+        log.debug("Facade: deleteTraineeByUsername username='{}'", username);
+        traineeService.deleteByUsername(username, password);
+    }
+
+    public List<Trainer> getUnassignedActiveTrainers(String traineeUsername, String password) {
+        log.debug("Facade: getUnassignedActiveTrainers traineeUsername='{}'", traineeUsername);
+        return traineeService.getUnassignedActiveTrainers(traineeUsername, password);
+    }
+
+    public Trainee updateTraineeTrainersList(String traineeUsername,
+                                             String password,
+                                             Collection<String> trainerUsernames) {
+        log.debug("Facade: updateTraineeTrainersList traineeUsername='{}'", traineeUsername);
+        return traineeService.updateTrainersList(traineeUsername, password, trainerUsernames);
     }
 
     // --- Trainer operations ---
@@ -70,40 +93,78 @@ public class GymFacade {
         return trainerService.create(trainer);
     }
 
-    public Trainer updateTrainer(Trainer trainer) {
-        log.debug("Facade: updateTrainer");
-        return trainerService.update(trainer);
+    public boolean authenticateTrainer(String username, String password) {
+        log.debug("Facade: authenticateTrainer username='{}'", username);
+        return trainerService.authenticate(username, password);
     }
 
-    public Optional<Trainer> getTrainerById(Long id) {
-        log.debug("Facade: getTrainerById id={}", id);
-        return trainerService.findById(id);
+    public Trainer getTrainerByUsername(String username, String password) {
+        log.debug("Facade: getTrainerByUsername username='{}'", username);
+        return trainerService.findByUsername(username, password);
     }
 
-    public Optional<Trainer> getTrainerByUsername(String username) {
-        log.debug("Facade: getTrainerByUsername username={}", username);
-        return trainerService.findByUsername(username);
+    public void changeTrainerPassword(String username, String oldPassword, String newPassword) {
+        log.debug("Facade: changeTrainerPassword username='{}'", username);
+        trainerService.changePassword(username, oldPassword, newPassword);
     }
 
-    public List<Trainer> getAllTrainers() {
-        log.debug("Facade: getAllTrainers");
-        return trainerService.findAll();
+    public Trainer updateTrainer(String username, String password, Trainer updatedTrainer) {
+        log.debug("Facade: updateTrainer username='{}'", username);
+        return trainerService.update(username, password, updatedTrainer);
+    }
+
+    public Trainer activateTrainer(String username, String password) {
+        log.debug("Facade: activateTrainer username='{}'", username);
+        return trainerService.activate(username, password);
+    }
+
+    public Trainer deactivateTrainer(String username, String password) {
+        log.debug("Facade: deactivateTrainer username='{}'", username);
+        return trainerService.deactivate(username, password);
     }
 
     // --- Training operations ---
 
-    public Training createTraining(Training training) {
-        log.debug("Facade: createTraining");
-        return trainingService.create(training);
+    public Training addTraining(String authenticatedUsername,
+                                String authenticatedPassword,
+                                String traineeUsername,
+                                String trainerUsername,
+                                String trainingName,
+                                String trainingTypeName,
+                                LocalDate trainingDate,
+                                Integer trainingDuration) {
+        log.debug("Facade: addTraining trainee='{}', trainer='{}', type='{}'",
+                traineeUsername, trainerUsername, trainingTypeName);
+        return trainingService.addTraining(
+                authenticatedUsername,
+                authenticatedPassword,
+                traineeUsername,
+                trainerUsername,
+                trainingName,
+                trainingTypeName,
+                trainingDate,
+                trainingDuration
+        );
     }
 
-    public Optional<Training> getTrainingById(Long id) {
-        log.debug("Facade: getTrainingById id={}", id);
-        return trainingService.findById(id);
+    public List<Training> getTraineeTrainings(String traineeUsername,
+                                              String password,
+                                              LocalDate fromDate,
+                                              LocalDate toDate,
+                                              String trainerName,
+                                              String trainingTypeName) {
+        log.debug("Facade: getTraineeTrainings traineeUsername='{}'", traineeUsername);
+        return trainingService.getTraineeTrainings(
+                traineeUsername, password, fromDate, toDate, trainerName, trainingTypeName);
     }
 
-    public List<Training> getAllTrainings() {
-        log.debug("Facade: getAllTrainings");
-        return trainingService.findAll();
+    public List<Training> getTrainerTrainings(String trainerUsername,
+                                              String password,
+                                              LocalDate fromDate,
+                                              LocalDate toDate,
+                                              String traineeName) {
+        log.debug("Facade: getTrainerTrainings trainerUsername='{}'", trainerUsername);
+        return trainingService.getTrainerTrainings(
+                trainerUsername, password, fromDate, toDate, traineeName);
     }
 }

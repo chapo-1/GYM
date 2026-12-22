@@ -12,8 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -45,49 +45,76 @@ class GymFacadeTest {
     }
 
     @Test
-    void delegatesTraineeOperationsToTraineeService() {
+    void delegatesAllTraineeOperationsToTraineeService() {
         Trainee trainee = new Trainee();
+        Trainer trainer = new Trainer();
+        List<String> trainerUsernames = List.of("Alex.Taylor");
+
         when(traineeService.create(trainee)).thenReturn(trainee);
-        when(traineeService.update(trainee)).thenReturn(trainee);
-        when(traineeService.findById(1L)).thenReturn(Optional.of(trainee));
-        when(traineeService.findByUsername("John.Smith")).thenReturn(Optional.of(trainee));
-        when(traineeService.findAll()).thenReturn(List.of(trainee));
+        when(traineeService.authenticate("John.Smith", "pass")).thenReturn(true);
+        when(traineeService.findByUsername("John.Smith", "pass")).thenReturn(trainee);
+        when(traineeService.update("John.Smith", "pass", trainee)).thenReturn(trainee);
+        when(traineeService.activate("John.Smith", "pass")).thenReturn(trainee);
+        when(traineeService.deactivate("John.Smith", "pass")).thenReturn(trainee);
+        when(traineeService.getUnassignedActiveTrainers("John.Smith", "pass")).thenReturn(List.of(trainer));
+        when(traineeService.updateTrainersList("John.Smith", "pass", trainerUsernames)).thenReturn(trainee);
 
         assertSame(trainee, facade.createTrainee(trainee));
-        assertSame(trainee, facade.updateTrainee(trainee));
-        facade.deleteTrainee(1L);
-        assertEquals(Optional.of(trainee), facade.getTraineeById(1L));
-        assertEquals(Optional.of(trainee), facade.getTraineeByUsername("John.Smith"));
-        assertEquals(List.of(trainee), facade.getAllTrainees());
+        assertTrue(facade.authenticateTrainee("John.Smith", "pass"));
+        assertSame(trainee, facade.getTraineeByUsername("John.Smith", "pass"));
+        facade.changeTraineePassword("John.Smith", "pass", "newPass");
+        assertSame(trainee, facade.updateTrainee("John.Smith", "pass", trainee));
+        assertSame(trainee, facade.activateTrainee("John.Smith", "pass"));
+        assertSame(trainee, facade.deactivateTrainee("John.Smith", "pass"));
+        facade.deleteTraineeByUsername("John.Smith", "pass");
+        assertEquals(List.of(trainer), facade.getUnassignedActiveTrainers("John.Smith", "pass"));
+        assertSame(trainee, facade.updateTraineeTrainersList("John.Smith", "pass", trainerUsernames));
 
-        verify(traineeService).deleteById(1L);
+        verify(traineeService).changePassword("John.Smith", "pass", "newPass");
+        verify(traineeService).deleteByUsername("John.Smith", "pass");
     }
 
     @Test
-    void delegatesTrainerOperationsToTrainerService() {
+    void delegatesAllTrainerOperationsToTrainerService() {
         Trainer trainer = new Trainer();
+
         when(trainerService.create(trainer)).thenReturn(trainer);
-        when(trainerService.update(trainer)).thenReturn(trainer);
-        when(trainerService.findById(2L)).thenReturn(Optional.of(trainer));
-        when(trainerService.findByUsername("Alex.Taylor")).thenReturn(Optional.of(trainer));
-        when(trainerService.findAll()).thenReturn(List.of(trainer));
+        when(trainerService.authenticate("Alex.Taylor", "pass")).thenReturn(true);
+        when(trainerService.findByUsername("Alex.Taylor", "pass")).thenReturn(trainer);
+        when(trainerService.update("Alex.Taylor", "pass", trainer)).thenReturn(trainer);
+        when(trainerService.activate("Alex.Taylor", "pass")).thenReturn(trainer);
+        when(trainerService.deactivate("Alex.Taylor", "pass")).thenReturn(trainer);
 
         assertSame(trainer, facade.createTrainer(trainer));
-        assertSame(trainer, facade.updateTrainer(trainer));
-        assertEquals(Optional.of(trainer), facade.getTrainerById(2L));
-        assertEquals(Optional.of(trainer), facade.getTrainerByUsername("Alex.Taylor"));
-        assertEquals(List.of(trainer), facade.getAllTrainers());
+        assertTrue(facade.authenticateTrainer("Alex.Taylor", "pass"));
+        assertSame(trainer, facade.getTrainerByUsername("Alex.Taylor", "pass"));
+        facade.changeTrainerPassword("Alex.Taylor", "pass", "newPass");
+        assertSame(trainer, facade.updateTrainer("Alex.Taylor", "pass", trainer));
+        assertSame(trainer, facade.activateTrainer("Alex.Taylor", "pass"));
+        assertSame(trainer, facade.deactivateTrainer("Alex.Taylor", "pass"));
+
+        verify(trainerService).changePassword("Alex.Taylor", "pass", "newPass");
     }
 
     @Test
-    void delegatesTrainingOperationsToTrainingService() {
+    void delegatesAllTrainingOperationsToTrainingService() {
         Training training = new Training();
-        when(trainingService.create(training)).thenReturn(training);
-        when(trainingService.findById(3L)).thenReturn(Optional.of(training));
-        when(trainingService.findAll()).thenReturn(List.of(training));
+        LocalDate from = LocalDate.of(2026, 2, 1);
+        LocalDate to = LocalDate.of(2026, 2, 28);
 
-        assertSame(training, facade.createTraining(training));
-        assertEquals(Optional.of(training), facade.getTrainingById(3L));
-        assertEquals(List.of(training), facade.getAllTrainings());
+        when(trainingService.addTraining(
+                "John.Smith", "pass", "John.Smith", "Alex.Taylor", "HIIT", "fitness", from, 45))
+                .thenReturn(training);
+        when(trainingService.getTraineeTrainings("John.Smith", "pass", from, to, "Alex", "fitness"))
+                .thenReturn(List.of(training));
+        when(trainingService.getTrainerTrainings("Alex.Taylor", "pass", from, to, "John"))
+                .thenReturn(List.of(training));
+
+        assertSame(training, facade.addTraining(
+                "John.Smith", "pass", "John.Smith", "Alex.Taylor", "HIIT", "fitness", from, 45));
+        assertEquals(List.of(training), facade.getTraineeTrainings(
+                "John.Smith", "pass", from, to, "Alex", "fitness"));
+        assertEquals(List.of(training), facade.getTrainerTrainings(
+                "Alex.Taylor", "pass", from, to, "John"));
     }
 }

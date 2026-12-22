@@ -10,7 +10,7 @@ public interface TraineeDao {
 
     Optional<Trainee> update(Trainee trainee);
 
-    boolean deleteById(Long id);
+    boolean deleteByUsername(String username);
 
     Optional<Trainee> findById(Long id);
 
