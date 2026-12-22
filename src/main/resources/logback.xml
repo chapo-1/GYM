@@ -20,6 +20,8 @@
     </appender>
 
     <logger name="com.gym.crm" level="DEBUG"/>
+    <logger name="org.hibernate.SQL" level="DEBUG"/>
+    <logger name="org.hibernate.orm.jdbc.bind" level="WARN"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

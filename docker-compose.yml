@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: gym-crm-postgres
+    environment:
+      POSTGRES_DB: gym_crm
+      POSTGRES_USER: gym_user
+      POSTGRES_PASSWORD: gym_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - gym_crm_pgdata:/var/lib/postgresql/data
+      - ./src/main/resources/db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/main/resources/db/02-data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gym_user -d gym_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  gym_crm_pgdata:
