@@ -3,9 +3,12 @@ package com.gym.crm.facade;
 import com.gym.crm.model.Trainee;
 import com.gym.crm.model.Trainer;
 import com.gym.crm.model.Training;
+import com.gym.crm.model.TrainingType;
+import com.gym.crm.model.User;
 import com.gym.crm.service.TraineeService;
 import com.gym.crm.service.TrainerService;
 import com.gym.crm.service.TrainingService;
+import com.gym.crm.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,18 +33,36 @@ class GymFacadeTest {
     @Mock
     private TrainingService trainingService;
 
+    @Mock
+    private UserService userService;
+
     private GymFacade facade;
 
     @BeforeEach
     void setUp() {
-        facade = new GymFacade(traineeService, trainerService, trainingService);
+        facade = new GymFacade(traineeService, trainerService, trainingService, userService);
     }
 
     @Test
     void constructorRejectsNullServices() {
-        assertThrows(NullPointerException.class, () -> new GymFacade(null, trainerService, trainingService));
-        assertThrows(NullPointerException.class, () -> new GymFacade(traineeService, null, trainingService));
-        assertThrows(NullPointerException.class, () -> new GymFacade(traineeService, trainerService, null));
+        assertThrows(NullPointerException.class, () -> new GymFacade(null, trainerService, trainingService, userService));
+        assertThrows(NullPointerException.class, () -> new GymFacade(traineeService, null, trainingService, userService));
+        assertThrows(NullPointerException.class, () -> new GymFacade(traineeService, trainerService, null, userService));
+        assertThrows(NullPointerException.class, () -> new GymFacade(traineeService, trainerService, trainingService, null));
+    }
+
+    @Test
+    void delegatesAllUserOperationsToUserService() {
+        User user = new User("John", "Smith", "John.Smith", "pass", false);
+
+        when(userService.authenticate("John.Smith", "pass")).thenReturn(true);
+        when(userService.setActiveStatus("John.Smith", "pass", false)).thenReturn(user);
+
+        assertTrue(facade.authenticateUser("John.Smith", "pass"));
+        facade.changeUserPassword("John.Smith", "pass", "newPass");
+        assertSame(user, facade.setUserActiveStatus("John.Smith", "pass", false));
+
+        verify(userService).changePassword("John.Smith", "pass", "newPass");
     }
 
     @Test
@@ -99,22 +120,31 @@ class GymFacadeTest {
     @Test
     void delegatesAllTrainingOperationsToTrainingService() {
         Training training = new Training();
+        TrainingType yoga = new TrainingType(1L, "yoga");
         LocalDate from = LocalDate.of(2026, 2, 1);
         LocalDate to = LocalDate.of(2026, 2, 28);
 
         when(trainingService.addTraining(
                 "John.Smith", "pass", "John.Smith", "Alex.Taylor", "HIIT", "fitness", from, 45))
                 .thenReturn(training);
+        when(trainingService.addTraining(
+                "John.Smith", "pass", "John.Smith", "Alex.Taylor", "HIIT", from, 45))
+                .thenReturn(training);
         when(trainingService.getTraineeTrainings("John.Smith", "pass", from, to, "Alex", "fitness"))
                 .thenReturn(List.of(training));
         when(trainingService.getTrainerTrainings("Alex.Taylor", "pass", from, to, "John"))
                 .thenReturn(List.of(training));
+        when(trainingService.getAllTrainingTypes("John.Smith", "pass"))
+                .thenReturn(List.of(yoga));
 
         assertSame(training, facade.addTraining(
                 "John.Smith", "pass", "John.Smith", "Alex.Taylor", "HIIT", "fitness", from, 45));
+        assertSame(training, facade.addTraining(
+                "John.Smith", "pass", "John.Smith", "Alex.Taylor", "HIIT", from, 45));
         assertEquals(List.of(training), facade.getTraineeTrainings(
                 "John.Smith", "pass", from, to, "Alex", "fitness"));
         assertEquals(List.of(training), facade.getTrainerTrainings(
                 "Alex.Taylor", "pass", from, to, "John"));
+        assertEquals(List.of(yoga), facade.getAllTrainingTypes("John.Smith", "pass"));
     }
 }

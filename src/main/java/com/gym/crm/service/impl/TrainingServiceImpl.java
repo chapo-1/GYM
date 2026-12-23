@@ -68,44 +68,43 @@ public class TrainingServiceImpl implements TrainingService {
                                 LocalDate trainingDate,
                                 Integer trainingDuration) {
         authenticateUser(authenticatedUsername, authenticatedPassword);
-        validateTrainingInputs(traineeUsername, trainerUsername, trainingName, trainingTypeName, trainingDate, trainingDuration);
+        validateTrainingInputs(traineeUsername, trainerUsername, trainingName, trainingDate, trainingDuration);
+        if (trainingTypeName == null || trainingTypeName.isBlank()) {
+            throw new IllegalArgumentException("Training type name must not be blank");
+        }
 
         String normalizedTraineeUsername = traineeUsername.trim();
         String normalizedTrainerUsername = trainerUsername.trim();
         String normalizedTypeName = trainingTypeName.trim();
 
-        Trainee trainee = traineeDao.findByUsername(normalizedTraineeUsername)
-                .orElseThrow(() -> {
-                    log.warn("Cannot create training; trainee='{}' not found", normalizedTraineeUsername);
-                    return new EntityNotFoundException("Trainee not found: " + normalizedTraineeUsername);
-                });
-
-        Trainer trainer = trainerDao.findByUsername(normalizedTrainerUsername)
-                .orElseThrow(() -> {
-                    log.warn("Cannot create training; trainer='{}' not found", normalizedTrainerUsername);
-                    return new EntityNotFoundException("Trainer not found: " + normalizedTrainerUsername);
-                });
-
+        Trainee trainee = loadTrainee(normalizedTraineeUsername);
+        Trainer trainer = loadTrainer(normalizedTrainerUsername);
         TrainingType trainingType = trainingTypeDao.findByName(normalizedTypeName)
                 .orElseThrow(() -> {
                     log.warn("Cannot create training; trainingType='{}' not found", normalizedTypeName);
                     return new EntityNotFoundException("TrainingType not found: " + normalizedTypeName);
                 });
 
-        Training training = new Training(
-                trainee,
-                trainer,
-                trainingName.trim(),
-                trainingType,
-                trainingDate,
-                trainingDuration
-        );
+        return persistTraining(trainee, trainer, trainingName.trim(), trainingType, trainingDate, trainingDuration);
+    }
 
-        Training saved = trainingDao.save(training);
-        log.info("Created training id={}, name='{}', trainee='{}', trainer='{}', date={}, duration={}",
-                saved.getId(), saved.getTrainingName(), normalizedTraineeUsername,
-                normalizedTrainerUsername, trainingDate, trainingDuration);
-        return saved;
+    @Override
+    @Transactional
+    public Training addTraining(String authenticatedUsername,
+                                String authenticatedPassword,
+                                String traineeUsername,
+                                String trainerUsername,
+                                String trainingName,
+                                LocalDate trainingDate,
+                                Integer trainingDuration) {
+        authenticateUser(authenticatedUsername, authenticatedPassword);
+        validateTrainingInputs(traineeUsername, trainerUsername, trainingName, trainingDate, trainingDuration);
+
+        Trainee trainee = loadTrainee(traineeUsername.trim());
+        Trainer trainer = loadTrainer(trainerUsername.trim());
+        TrainingType trainingType = trainer.getSpecialization();
+
+        return persistTraining(trainee, trainer, trainingName.trim(), trainingType, trainingDate, trainingDuration);
     }
 
     @Override
@@ -139,6 +138,52 @@ public class TrainingServiceImpl implements TrainingService {
                 normalizedUsername, fromDate, toDate, traineeName);
         log.debug("Retrieved {} trainings for trainer='{}'", trainings.size(), normalizedUsername);
         return trainings;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TrainingType> getAllTrainingTypes(String authenticatedUsername, String authenticatedPassword) {
+        authenticateUser(authenticatedUsername, authenticatedPassword);
+        List<TrainingType> types = trainingTypeDao.findAll();
+        log.debug("Retrieved {} training types", types.size());
+        return types;
+    }
+
+    private Trainee loadTrainee(String username) {
+        return traineeDao.findByUsername(username)
+                .orElseThrow(() -> {
+                    log.warn("Cannot create training; trainee='{}' not found", username);
+                    return new EntityNotFoundException("Trainee not found: " + username);
+                });
+    }
+
+    private Trainer loadTrainer(String username) {
+        return trainerDao.findByUsername(username)
+                .orElseThrow(() -> {
+                    log.warn("Cannot create training; trainer='{}' not found", username);
+                    return new EntityNotFoundException("Trainer not found: " + username);
+                });
+    }
+
+    private Training persistTraining(Trainee trainee,
+                                     Trainer trainer,
+                                     String trainingName,
+                                     TrainingType trainingType,
+                                     LocalDate trainingDate,
+                                     Integer trainingDuration) {
+        Training training = new Training(
+                trainee,
+                trainer,
+                trainingName,
+                trainingType,
+                trainingDate,
+                trainingDuration
+        );
+        Training saved = trainingDao.save(training);
+        log.info("Created training id={}, name='{}', trainee='{}', trainer='{}', date={}, duration={}",
+                saved.getId(), saved.getTrainingName(), trainee.getUser().getUsername(),
+                trainer.getUser().getUsername(), trainingDate, trainingDuration);
+        return saved;
     }
 
     private void authenticateUser(String username, String password) {
@@ -197,7 +242,6 @@ public class TrainingServiceImpl implements TrainingService {
     private void validateTrainingInputs(String traineeUsername,
                                         String trainerUsername,
                                         String trainingName,
-                                        String trainingTypeName,
                                         LocalDate trainingDate,
                                         Integer trainingDuration) {
         if (traineeUsername == null || traineeUsername.isBlank()) {
@@ -208,9 +252,6 @@ public class TrainingServiceImpl implements TrainingService {
         }
         if (trainingName == null || trainingName.isBlank()) {
             throw new IllegalArgumentException("Training name must not be blank");
-        }
-        if (trainingTypeName == null || trainingTypeName.isBlank()) {
-            throw new IllegalArgumentException("Training type name must not be blank");
         }
         if (trainingDate == null) {
             throw new IllegalArgumentException("Training date must not be null");
