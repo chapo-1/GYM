@@ -4,13 +4,25 @@ import com.gym.crm.facade.GymFacade;
 import com.gym.crm.model.Trainer;
 import com.gym.crm.model.Training;
 import com.gym.crm.web.auth.AuthenticatedUser;
+import com.gym.crm.web.docs.OpenApiDefinition;
 import com.gym.crm.web.dto.request.TrainerRegistrationRequest;
 import com.gym.crm.web.dto.request.UpdateTrainerProfileRequest;
 import com.gym.crm.web.dto.response.RegistrationResponse;
 import com.gym.crm.web.dto.response.TrainerProfileResponse;
 import com.gym.crm.web.dto.response.TrainerTrainingResponse;
 import com.gym.crm.web.dto.response.UpdatedTrainerProfileResponse;
+import com.gym.crm.web.error.ApiErrorResponse;
 import com.gym.crm.web.mapper.GymDtoMapper;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
@@ -33,6 +45,7 @@ import java.util.Objects;
 
 @RestController
 @RequestMapping(value = "/api/v1/trainers", produces = MediaType.APPLICATION_JSON_VALUE)
+@Tag(name = "Trainers", description = "Trainer registration, profile management, and training history")
 public class TrainerController {
 
     private final GymFacade gymFacade;
@@ -43,6 +56,20 @@ public class TrainerController {
         this.mapper = Objects.requireNonNull(mapper, "mapper must not be null");
     }
 
+    @Operation(summary = "Register a new trainer", description = "Creates a trainer account with an existing specialization and returns generated credentials.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Trainer registered",
+                    headers = @Header(name = "Location", description = "URI of the created trainer profile",
+                            schema = @Schema(type = "string")),
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = RegistrationResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Validation error or malformed JSON",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Requested specialization training type does not exist",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RegistrationResponse> registerTrainer(
             @Valid @RequestBody TrainerRegistrationRequest request) {
@@ -55,20 +82,49 @@ public class TrainerController {
                 .body(mapper.toRegistrationResponse(created.getUser()));
     }
 
+    @Operation(summary = "Get trainer profile", description = "Returns profile details and assigned trainees for the authenticated trainer.")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Trainer profile retrieved",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = TrainerProfileResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Invalid credentials",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Cannot access another trainer's profile",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/{username}")
     public ResponseEntity<TrainerProfileResponse> getTrainerProfile(
-            @PathVariable String username,
-            @RequestAttribute(AuthenticatedUser.REQUEST_ATTRIBUTE) AuthenticatedUser authenticatedUser) {
+            @Parameter(description = "Trainer username", required = true) @PathVariable String username,
+            @Parameter(hidden = true) @RequestAttribute(AuthenticatedUser.REQUEST_ATTRIBUTE) AuthenticatedUser authenticatedUser) {
         AuthorizationSupport.requireSelf(authenticatedUser, username);
         Trainer trainer = gymFacade.getTrainerByUsername(authenticatedUser.username(), authenticatedUser.password());
         return ResponseEntity.ok(mapper.toTrainerProfileResponse(trainer));
     }
 
+    @Operation(summary = "Update trainer profile", description = "Replaces editable profile fields for the authenticated trainer; specialization is read-only.")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Trainer profile updated",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UpdatedTrainerProfileResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Validation error or malformed JSON",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Invalid credentials",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Cannot modify another trainer's profile",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @PutMapping(value = "/{username}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<UpdatedTrainerProfileResponse> updateTrainerProfile(
-            @PathVariable String username,
+            @Parameter(description = "Trainer username", required = true) @PathVariable String username,
             @Valid @RequestBody UpdateTrainerProfileRequest request,
-            @RequestAttribute(AuthenticatedUser.REQUEST_ATTRIBUTE) AuthenticatedUser authenticatedUser) {
+            @Parameter(hidden = true) @RequestAttribute(AuthenticatedUser.REQUEST_ATTRIBUTE) AuthenticatedUser authenticatedUser) {
         AuthorizationSupport.requireSelf(authenticatedUser, username);
         Trainer updated = gymFacade.updateTrainer(
                 authenticatedUser.username(),
@@ -78,13 +134,32 @@ public class TrainerController {
         return ResponseEntity.ok(mapper.toUpdatedTrainerProfileResponse(updated));
     }
 
+    @Operation(summary = "Get trainer trainings", description = "Returns the trainer's trainings filtered by optional date range and trainee name.")
+    @SecurityRequirement(name = OpenApiDefinition.BASIC_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Trainings retrieved",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(schema = @Schema(implementation = TrainerTrainingResponse.class)))),
+            @ApiResponse(responseCode = "400", description = "Invalid date format or periodFrom is after periodTo",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Invalid credentials",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Cannot view another trainer's trainings",
+                    content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
     @GetMapping("/{username}/trainings")
     public ResponseEntity<List<TrainerTrainingResponse>> getTrainerTrainings(
-            @PathVariable String username,
+            @Parameter(description = "Trainer username", required = true) @PathVariable String username,
+            @Parameter(description = "Inclusive start date (ISO-8601, e.g. 2026-01-01)")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
+            @Parameter(description = "Inclusive end date (ISO-8601, e.g. 2026-12-31)")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
+            @Parameter(description = "Partial case-insensitive trainee name filter")
             @RequestParam(required = false) String traineeName,
-            @RequestAttribute(AuthenticatedUser.REQUEST_ATTRIBUTE) AuthenticatedUser authenticatedUser) {
+            @Parameter(hidden = true) @RequestAttribute(AuthenticatedUser.REQUEST_ATTRIBUTE) AuthenticatedUser authenticatedUser) {
         AuthorizationSupport.requireSelf(authenticatedUser, username);
         List<Training> trainings = gymFacade.getTrainerTrainings(
                 authenticatedUser.username(),
