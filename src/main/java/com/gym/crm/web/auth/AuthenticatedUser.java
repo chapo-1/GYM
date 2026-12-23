@@ -4,7 +4,7 @@ public record AuthenticatedUser(
         String username,
         String password
 ) {
-    public static final String REQUEST_ATTRIBUTE = AuthenticatedUser.class.getName();
+    public static final String REQUEST_ATTRIBUTE = "com.gym.crm.web.auth.AuthenticatedUser";
 
     @Override
     public String toString() {
