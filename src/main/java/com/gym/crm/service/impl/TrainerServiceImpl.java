@@ -3,6 +3,7 @@ package com.gym.crm.service.impl;
 import com.gym.crm.dao.TrainerDao;
 import com.gym.crm.dao.TrainingTypeDao;
 import com.gym.crm.dao.UserDao;
+import com.gym.crm.exception.AccessDeniedException;
 import com.gym.crm.exception.AuthenticationException;
 import com.gym.crm.exception.EntityNotFoundException;
 import com.gym.crm.model.Trainer;
@@ -158,16 +159,26 @@ public class TrainerServiceImpl implements TrainerService {
             throw new AuthenticationException("Invalid trainer credentials");
         }
         String normalizedUsername = username.trim();
-        Trainer trainer = trainerDao.findByUsername(normalizedUsername)
-                .orElseThrow(() -> {
-                    log.warn("Trainer authentication failed for username='{}'", normalizedUsername);
-                    return new AuthenticationException("Invalid trainer credentials");
-                });
+        Trainer trainer = trainerDao.findByUsername(normalizedUsername).orElse(null);
+        if (trainer == null) {
+            if (hasValidUserCredentials(normalizedUsername, password)) {
+                log.warn("Access denied for username='{}': user does not have a trainer profile", normalizedUsername);
+                throw new AccessDeniedException("User does not have a trainer profile: " + normalizedUsername);
+            }
+            log.warn("Trainer authentication failed for username='{}'", normalizedUsername);
+            throw new AuthenticationException("Invalid trainer credentials");
+        }
         if (!Objects.equals(trainer.getUser().getPassword(), password)) {
             log.warn("Trainer authentication failed for username='{}'", normalizedUsername);
             throw new AuthenticationException("Invalid trainer credentials");
         }
         return trainer;
+    }
+
+    private boolean hasValidUserCredentials(String normalizedUsername, String password) {
+        return userDao.findByUsername(normalizedUsername)
+                .map(user -> Objects.equals(user.getPassword(), password))
+                .orElse(false);
     }
 
     private TrainingType resolveSpecialization(TrainingType specialization) {

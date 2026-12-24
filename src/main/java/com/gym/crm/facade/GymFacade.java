@@ -3,9 +3,12 @@ package com.gym.crm.facade;
 import com.gym.crm.model.Trainee;
 import com.gym.crm.model.Trainer;
 import com.gym.crm.model.Training;
+import com.gym.crm.model.TrainingType;
+import com.gym.crm.model.User;
 import com.gym.crm.service.TraineeService;
 import com.gym.crm.service.TrainerService;
 import com.gym.crm.service.TrainingService;
+import com.gym.crm.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -22,14 +25,34 @@ public class GymFacade {
     private final TraineeService traineeService;
     private final TrainerService trainerService;
     private final TrainingService trainingService;
+    private final UserService userService;
 
     @Autowired
     public GymFacade(TraineeService traineeService,
                      TrainerService trainerService,
-                     TrainingService trainingService) {
+                     TrainingService trainingService,
+                     UserService userService) {
         this.traineeService = Objects.requireNonNull(traineeService, "traineeService must not be null");
         this.trainerService = Objects.requireNonNull(trainerService, "trainerService must not be null");
         this.trainingService = Objects.requireNonNull(trainingService, "trainingService must not be null");
+        this.userService = Objects.requireNonNull(userService, "userService must not be null");
+    }
+
+    // --- User operations ---
+
+    public boolean authenticateUser(String username, String password) {
+        log.debug("Facade: authenticateUser username='{}'", username);
+        return userService.authenticate(username, password);
+    }
+
+    public void changeUserPassword(String username, String oldPassword, String newPassword) {
+        log.debug("Facade: changeUserPassword username='{}'", username);
+        userService.changePassword(username, oldPassword, newPassword);
+    }
+
+    public User setUserActiveStatus(String username, String password, boolean targetActive) {
+        log.debug("Facade: setUserActiveStatus username='{}', targetActive={}", username, targetActive);
+        return userService.setActiveStatus(username, password, targetActive);
     }
 
     // --- Trainee operations ---
@@ -147,6 +170,25 @@ public class GymFacade {
         );
     }
 
+    public Training addTraining(String authenticatedUsername,
+                                String authenticatedPassword,
+                                String traineeUsername,
+                                String trainerUsername,
+                                String trainingName,
+                                LocalDate trainingDate,
+                                Integer trainingDuration) {
+        log.debug("Facade: addTraining trainee='{}', trainer='{}'", traineeUsername, trainerUsername);
+        return trainingService.addTraining(
+                authenticatedUsername,
+                authenticatedPassword,
+                traineeUsername,
+                trainerUsername,
+                trainingName,
+                trainingDate,
+                trainingDuration
+        );
+    }
+
     public List<Training> getTraineeTrainings(String traineeUsername,
                                               String password,
                                               LocalDate fromDate,
@@ -166,5 +208,10 @@ public class GymFacade {
         log.debug("Facade: getTrainerTrainings trainerUsername='{}'", trainerUsername);
         return trainingService.getTrainerTrainings(
                 trainerUsername, password, fromDate, toDate, traineeName);
+    }
+
+    public List<TrainingType> getAllTrainingTypes(String authenticatedUsername, String authenticatedPassword) {
+        log.debug("Facade: getAllTrainingTypes");
+        return trainingService.getAllTrainingTypes(authenticatedUsername, authenticatedPassword);
     }
 }

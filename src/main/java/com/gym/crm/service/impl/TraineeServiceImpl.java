@@ -3,6 +3,7 @@ package com.gym.crm.service.impl;
 import com.gym.crm.dao.TraineeDao;
 import com.gym.crm.dao.TrainerDao;
 import com.gym.crm.dao.UserDao;
+import com.gym.crm.exception.AccessDeniedException;
 import com.gym.crm.exception.AuthenticationException;
 import com.gym.crm.exception.EntityNotFoundException;
 import com.gym.crm.model.Trainee;
@@ -247,16 +248,26 @@ public class TraineeServiceImpl implements TraineeService {
             throw new AuthenticationException("Invalid trainee credentials");
         }
         String normalizedUsername = username.trim();
-        Trainee trainee = traineeDao.findByUsername(normalizedUsername)
-                .orElseThrow(() -> {
-                    log.warn("Trainee authentication failed for username='{}'", normalizedUsername);
-                    return new AuthenticationException("Invalid trainee credentials");
-                });
+        Trainee trainee = traineeDao.findByUsername(normalizedUsername).orElse(null);
+        if (trainee == null) {
+            if (hasValidUserCredentials(normalizedUsername, password)) {
+                log.warn("Access denied for username='{}': user does not have a trainee profile", normalizedUsername);
+                throw new AccessDeniedException("User does not have a trainee profile: " + normalizedUsername);
+            }
+            log.warn("Trainee authentication failed for username='{}'", normalizedUsername);
+            throw new AuthenticationException("Invalid trainee credentials");
+        }
         if (!Objects.equals(trainee.getUser().getPassword(), password)) {
             log.warn("Trainee authentication failed for username='{}'", normalizedUsername);
             throw new AuthenticationException("Invalid trainee credentials");
         }
         return trainee;
+    }
+
+    private boolean hasValidUserCredentials(String normalizedUsername, String password) {
+        return userDao.findByUsername(normalizedUsername)
+                .map(user -> Objects.equals(user.getPassword(), password))
+                .orElse(false);
     }
 
     private void validateRequiredUserNames(Trainee trainee) {

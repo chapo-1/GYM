@@ -177,10 +177,14 @@ class GymCrmContextIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void applicationMainExecutesWithoutError() {
-        String prevUrl = System.setProperty("db.url", POSTGRES.getJdbcUrl());
-        String prevUser = System.setProperty("db.username", POSTGRES.getUsername());
-        String prevPass = System.setProperty("db.password", POSTGRES.getPassword());
+        String prevUrl = System.getProperty("db.url");
+        String prevUser = System.getProperty("db.username");
+        String prevPass = System.getProperty("db.password");
         try {
+            System.setProperty("db.url", POSTGRES.getJdbcUrl());
+            System.setProperty("db.username", POSTGRES.getUsername());
+            System.setProperty("db.password", POSTGRES.getPassword());
+
             assertDoesNotThrow(() -> GymCrmApplication.main(new String[0]));
         } finally {
             restoreProperty("db.url", prevUrl);
