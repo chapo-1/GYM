@@ -74,7 +74,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
                                                                  HttpServletRequest request) {
         String detail = "Malformed JSON request or unexpected field type";
-        log.warn("Unreadable request body on {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        log.warn("Unreadable request body on {}: {}",
+                request.getRequestURI(),
+                ex.getMostSpecificCause().getClass().getSimpleName());
         return buildErrorResponse(HttpStatus.BAD_REQUEST, "malformed-request", detail, request, null, null);
     }
 

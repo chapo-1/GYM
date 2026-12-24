@@ -5,6 +5,7 @@ import com.gym.crm.dao.TrainerDao;
 import com.gym.crm.dao.TrainingDao;
 import com.gym.crm.dao.TrainingTypeDao;
 import com.gym.crm.dao.UserDao;
+import com.gym.crm.exception.AccessDeniedException;
 import com.gym.crm.exception.AuthenticationException;
 import com.gym.crm.exception.EntityNotFoundException;
 import com.gym.crm.model.Trainee;
@@ -209,11 +210,15 @@ public class TrainingServiceImpl implements TrainingService {
             throw new AuthenticationException("Invalid trainee credentials");
         }
         String normalizedUsername = username.trim();
-        Trainee trainee = traineeDao.findByUsername(normalizedUsername)
-                .orElseThrow(() -> {
-                    log.warn("Trainee authentication failed for username='{}'", normalizedUsername);
-                    return new AuthenticationException("Invalid trainee credentials");
-                });
+        Trainee trainee = traineeDao.findByUsername(normalizedUsername).orElse(null);
+        if (trainee == null) {
+            if (hasValidUserCredentials(normalizedUsername, password)) {
+                log.warn("Access denied for username='{}': user does not have a trainee profile", normalizedUsername);
+                throw new AccessDeniedException("User does not have a trainee profile: " + normalizedUsername);
+            }
+            log.warn("Trainee authentication failed for username='{}'", normalizedUsername);
+            throw new AuthenticationException("Invalid trainee credentials");
+        }
         if (!Objects.equals(trainee.getUser().getPassword(), password)) {
             log.warn("Trainee authentication failed for username='{}'", normalizedUsername);
             throw new AuthenticationException("Invalid trainee credentials");
@@ -227,16 +232,26 @@ public class TrainingServiceImpl implements TrainingService {
             throw new AuthenticationException("Invalid trainer credentials");
         }
         String normalizedUsername = username.trim();
-        Trainer trainer = trainerDao.findByUsername(normalizedUsername)
-                .orElseThrow(() -> {
-                    log.warn("Trainer authentication failed for username='{}'", normalizedUsername);
-                    return new AuthenticationException("Invalid trainer credentials");
-                });
+        Trainer trainer = trainerDao.findByUsername(normalizedUsername).orElse(null);
+        if (trainer == null) {
+            if (hasValidUserCredentials(normalizedUsername, password)) {
+                log.warn("Access denied for username='{}': user does not have a trainer profile", normalizedUsername);
+                throw new AccessDeniedException("User does not have a trainer profile: " + normalizedUsername);
+            }
+            log.warn("Trainer authentication failed for username='{}'", normalizedUsername);
+            throw new AuthenticationException("Invalid trainer credentials");
+        }
         if (!Objects.equals(trainer.getUser().getPassword(), password)) {
             log.warn("Trainer authentication failed for username='{}'", normalizedUsername);
             throw new AuthenticationException("Invalid trainer credentials");
         }
         return normalizedUsername;
+    }
+
+    private boolean hasValidUserCredentials(String normalizedUsername, String password) {
+        return userDao.findByUsername(normalizedUsername)
+                .map(user -> Objects.equals(user.getPassword(), password))
+                .orElse(false);
     }
 
     private void validateTrainingInputs(String traineeUsername,
